@@ -1,14 +1,11 @@
 class BookSerializer < ActiveModel::Serializer
-  attributes  :title, :author, :published_at
-  
-  def id
-    object.title[-1] 
-  end
-
+  attributes :id, :title, :published_at, :author
 
   def author
-    {name: object.author.first_name + " " + object.author.last_name,
-     age: object.author.age}
+    {
+      id: object.author.id,
+      name: [object.author.first_name, object.author.last_name].join(" "),
+      age: object.author.age
+    }
   end
-  
 end
