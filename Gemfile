@@ -22,6 +22,9 @@ gem 'puma', '~> 5.0'
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.4.4', require: false
 
+# Ruby 3.x extracted SMTP support from the bundled stdlib
+gem 'net-smtp', '~> 0.5'
+
 #project-specific gems
 gem 'active_model_serializers', '~> 0.10.13'
 #paging
