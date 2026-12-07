@@ -1,7 +1,7 @@
 source 'https://rubygems.org'
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby '~> 3.1.0'
+ruby '~> 3.1.7'
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails', branch: 'main'
 gem 'rails', '~> 6.1.5'
@@ -31,6 +31,9 @@ gem 'active_model_serializers', '~> 0.10.13'
 gem 'kaminari', '~> 1.2', '>= 1.2.2'
 #Background jobs
 gem 'sidekiq', '~> 7.3'
+#Swagger API documentation
+gem 'rswag-api', '~> 2.17'
+gem 'rswag-ui', '~> 2.17'
 
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin AJAX possible
@@ -44,6 +47,7 @@ group :development, :test do
   gem 'shoulda-matchers', '~> 5.1'
   gem 'factory_bot_rails', '~> 6.2'
   gem 'faker', '~> 2.20'
+  gem 'rswag-specs', '~> 2.17'
 end
 
 group :development do
