@@ -1,0 +1,287 @@
+openapi: 3.0.1
+info:
+  title: Test API
+  version: v1
+  description: A small Rails API demonstrating versioned endpoints, pagination, transactional writes, background jobs, and external integrations.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+paths:
+  /api/v1/books:
+    get:
+      summary: Lists books
+      tags:
+        - Books
+      parameters:
+        - name: page[number]
+          in: query
+          required: false
+          description: Page number
+          schema:
+            type: integer
+            minimum: 1
+        - name: page[size]
+          in: query
+          required: false
+          description: Number of records per page. Values above 100 are capped at 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: books listed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/books_collection_response'
+    post:
+      summary: Creates a book and author
+      tags:
+        - Books
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/create_book_request'
+      responses:
+        '201':
+          description: book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/book_response'
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error_response'
+  /api/v1/books/{id}:
+    delete:
+      summary: Deletes a book
+      tags:
+        - Books
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: book deleted
+        '404':
+          description: book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error_response'
+  /api/v1/authenticate:
+    post:
+      summary: Authenticates a user
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/authentication_request'
+      responses:
+        '201':
+          description: user authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/authentication_response'
+        '422':
+          description: invalid authentication payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/authentication_error'
+components:
+  schemas:
+    author:
+      type: object
+      required:
+        - id
+        - name
+        - age
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        age:
+          type: integer
+    book_attributes:
+      type: object
+      required:
+        - title
+        - published_at
+        - author
+      properties:
+        title:
+          type: string
+        published_at:
+          type: integer
+        author:
+          $ref: '#/components/schemas/author'
+    book_resource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          example: books
+        attributes:
+          $ref: '#/components/schemas/book_attributes'
+    pagination:
+      type: object
+      required:
+        - current_page
+        - per_page
+        - total_pages
+        - total_count
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total_pages:
+          type: integer
+        total_count:
+          type: integer
+    books_collection_response:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/book_resource'
+        meta:
+          type: object
+          required:
+            - message
+            - pagination
+          properties:
+            message:
+              type: string
+            pagination:
+              $ref: '#/components/schemas/pagination'
+    book_response:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/book_resource'
+        meta:
+          type: object
+          required:
+            - message
+          properties:
+            message:
+              type: string
+    create_book_request:
+      type: object
+      required:
+        - book
+        - author
+      properties:
+        book:
+          type: object
+          required:
+            - title
+            - published_at
+          properties:
+            title:
+              type: string
+              example: Domain-Driven Rails
+            published_at:
+              type: integer
+              example: 2024
+        author:
+          type: object
+          required:
+            - first_name
+            - last_name
+            - age
+          properties:
+            first_name:
+              type: string
+              example: Jane
+            last_name:
+              type: string
+              example: Doe
+            age:
+              type: integer
+              example: 34
+    error_response:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+              nullable: true
+            details:
+              type: object
+              nullable: true
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+    authentication_request:
+      type: object
+      required:
+        - user
+      properties:
+        user:
+          type: object
+          required:
+            - email
+            - password
+          properties:
+            email:
+              type: string
+              format: email
+              example: test@example.com
+            password:
+              type: string
+              format: password
+              example: '12345678'
+    authentication_response:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          example: '123'
+    authentication_error:
+      type: object
+      required:
+        - errors
+      properties:
+        errors:
+          type: string
