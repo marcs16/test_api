@@ -4,18 +4,12 @@ class Api::V1::BooksController < ApplicationController
   def index
     books = Book
       .includes(:author)
-      .page(page_number)
+      .page(params.dig(:page, :number))
       .per(page_size)
 
-    render json: books, meta: {
-      message: "Books list",
-      pagination: {
-        current_page: books.current_page,
-        per_page: books.limit_value,
-        total_pages: books.total_pages,
-        total_count: books.total_count
-      }
-    }, status: :ok
+    render json: books,
+       meta: pagination_meta(books),
+       status: :ok
   end
 
   def create
@@ -42,9 +36,16 @@ class Api::V1::BooksController < ApplicationController
     params.require(:author).permit(:first_name, :last_name, :age)
   end
 
-  def page_number
-    requested_page = params.dig(:page, :number).to_i
-    requested_page.positive? ? requested_page : 1
+  def pagination_meta(books)
+    {
+      message: "Books list",
+      pagination: {
+        current_page: books.current_page,
+        total_pages: books.total_pages,
+        per_page: books.limit_value,
+        total_count: books.total_count
+      }
+    }
   end
 
   def page_size

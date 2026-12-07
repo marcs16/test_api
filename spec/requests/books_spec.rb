@@ -65,7 +65,7 @@ RSpec.describe "Books API", type: :request do
       body = JSON.parse(response.body)
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(body.dig("error", "code")).to eq("validation_error")
+      expect(body.dig("error", "code")).to eq("record_invalid")
       expect(body.dig("error", "details")).to have_key("published_at")
     end
   end
@@ -87,7 +87,7 @@ RSpec.describe "Books API", type: :request do
       body = JSON.parse(response.body)
 
       expect(response).to have_http_status(:not_found)
-      expect(body.dig("error", "code")).to eq("not_found")
+      expect(body.dig("error", "code")).to eq("record_not_found")
     end
   end
 end

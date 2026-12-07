@@ -29,6 +29,8 @@ gem 'net-smtp', '~> 0.5'
 gem 'active_model_serializers', '~> 0.10.13'
 #paging
 gem 'kaminari', '~> 1.2', '>= 1.2.2'
+#Background jobs
+gem 'sidekiq', '~> 7.3'
 
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin AJAX possible
