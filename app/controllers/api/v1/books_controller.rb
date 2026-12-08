@@ -1,30 +1,29 @@
 class Api::V1::BooksController < ApplicationController
+  MAX_PAGE_SIZE = 100
+
   def index
-    
-    books = Book.page(page_format(params)).per(per_page_format(params))
-    render json: books,  meta:{message: "Books list"}, status: :ok
+    books = Book
+      .includes(:author)
+      .page(params.dig(:page, :number))
+      .per(page_size)
+
+    render json: books,
+       meta: pagination_meta(books),
+       status: :ok
   end
 
   def create
-    author = Author.create!(author_params)
-    book = Book.new(book_params.merge(author_id: author.id))
-    CreatePostApiJob.perform_later
-    if book.save
-      render json: {message: "Book successfully created", Book: book}, status: :created
-    else
-     record_invalid(book)
-     
-    end
+    book = Books::Create.new(
+      book_params: book_params.to_h,
+      author_params: author_params.to_h
+    ).call
+
+    render json: book, meta: { message: "Book successfully created" }, status: :created
   end
 
   def destroy
-    book = Book.find(params[:id])
-    if book.destroy!
-      head :no_content
-      
-    else
-      record_not_found(book)
-    end
+    Book.find(params[:id]).destroy!
+    head :no_content
   end
 
   private
@@ -37,11 +36,22 @@ class Api::V1::BooksController < ApplicationController
     params.require(:author).permit(:first_name, :last_name, :age)
   end
 
-  def page_format(params, default = 1)
-    params[:page].present? ? params[:page][:number].to_i : default
+  def pagination_meta(books)
+    {
+      message: "Books list",
+      pagination: {
+        current_page: books.current_page,
+        total_pages: books.total_pages,
+        per_page: books.limit_value,
+        total_count: books.total_count
+      }
+    }
   end
 
-  def per_page_format(params, default = Book.default_per_page)
-    params[:page].present? ? params[:page][:size].to_i : default
+  def page_size
+    requested_size = params.dig(:page, :size).to_i
+    return Book.default_per_page unless requested_size.positive?
+
+    [requested_size, MAX_PAGE_SIZE].min
   end
 end

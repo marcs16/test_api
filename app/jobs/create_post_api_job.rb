@@ -1,13 +1,11 @@
-require 'net/http'
 class CreatePostApiJob < ApplicationJob
   queue_as :default
 
-  def perform()
-    uri = URI("https://jsonplaceholder.typicode.com/posts")
-    req =Net::HTTP::Post.new(uri, 'Content-Type' => 'application/json', charset: 'utf-8')
-    req.body = { title: 'foosudes', body: 'barsudes', userId: 1 }.to_json
-    res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) do |http|
-      http.request(req)
-    end
+  retry_on JsonPlaceholder::PostClient::Error, wait: 5.seconds, attempts: 3
+  discard_on ActiveRecord::RecordNotFound
+
+  def perform(book_id)
+    book = Book.find(book_id)
+    JsonPlaceholder::PostClient.new.create_for(book)
   end
 end
