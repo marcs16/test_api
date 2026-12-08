@@ -19,5 +19,8 @@ jobs:
       - name: Prepare database
         run: bundle exec rails db:prepare RAILS_ENV=test
 
+      - name: Generate OpenAPI documentation
+        run: bundle exec rake rswag:specs:swaggerize
+
       - name: Run test suite
         run: bundle exec rspec
