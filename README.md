@@ -1,11 +1,11 @@
 # Test API
 
-A small Ruby on Rails API focused on backend engineering practices: versioned endpoints, transactional writes, pagination, serialization, background jobs, external API integration, automated tests, and OpenAPI documentation.
+A Ruby on Rails API focused on production-oriented backend practices: versioned REST endpoints, transactional writes, pagination, serialization, background jobs, external API integration, automated tests, and OpenAPI documentation.
 
-## Stack
+## Tech stack
 
 - Ruby 3.1.7
-- Rails 6.1
+- Rails 6.1.5
 - SQLite
 - RSpec
 - FactoryBot
@@ -15,6 +15,7 @@ A small Ruby on Rails API focused on backend engineering practices: versioned en
 - ActiveJob
 - Sidekiq
 - Rswag / OpenAPI
+- GitHub Actions
 
 ## What this project demonstrates
 
@@ -28,7 +29,7 @@ A small Ruby on Rails API focused on backend engineering practices: versioned en
 - Consistent API error responses
 - OpenAPI/Swagger documentation
 - Automated model, request, service, and job specs
-- GitHub Actions CI
+- CI on pushes and pull requests
 
 ## API endpoints
 
@@ -83,7 +84,7 @@ DELETE /api/v1/books/:id
 POST /api/v1/authenticate
 ```
 
-This endpoint is intentionally lightweight and returns a demo token when email and password are provided. It is included to demonstrate request validation and API error responses, not production authentication.
+This endpoint is intentionally lightweight and returns a demo token when email and password are provided. It demonstrates request validation and structured API errors; it is not intended as production authentication.
 
 ## OpenAPI documentation
 
@@ -95,7 +96,7 @@ http://localhost:3000/api-docs
 
 The OpenAPI document is generated from request specs with Rswag.
 
-Generate it manually with:
+Generate it manually:
 
 ```bash
 bundle exec rake rswag:specs:swaggerize
@@ -123,7 +124,7 @@ bundle exec rails db:prepare
 bundle exec rails db:seed
 ```
 
-Or use:
+Or:
 
 ```bash
 bundle exec rails db:setup
@@ -136,25 +137,25 @@ The seed is idempotent and creates:
 - 2 authors
 - 3 books
 
-You can safely run it multiple times:
+It can safely be run more than once:
 
 ```bash
 bundle exec rails db:seed
 ```
 
-Verify the seeded records:
+Verify the records:
 
 ```bash
 bundle exec rails runner 'puts "Authors: #{Author.count}, Books: #{Book.count}"'
 ```
 
-## Run the API
+## Running the API
 
 ```bash
 bundle exec rails server
 ```
 
-Then query:
+Example request:
 
 ```bash
 curl http://localhost:3000/api/v1/books
@@ -164,17 +165,17 @@ curl http://localhost:3000/api/v1/books
 
 Creating a book enqueues `CreatePostApiJob`.
 
-The job loads the book and calls the JSONPlaceholder integration through `JsonPlaceholder::PostClient`. Integration failures are retried and missing records are discarded.
+The job loads the book and delegates the external request to `JsonPlaceholder::PostClient`. Integration failures are retried and missing records are discarded.
 
-For local experimentation with Sidekiq, run Redis and then:
+For local experimentation with Sidekiq, start Redis and run:
 
 ```bash
 bundle exec sidekiq
 ```
 
-The application code uses ActiveJob, so job execution behavior depends on the configured queue adapter for the environment.
+The application uses ActiveJob, so execution behavior depends on the queue adapter configured for the environment.
 
-## Tests
+## Testing
 
 Run the full suite:
 
@@ -182,14 +183,14 @@ Run the full suite:
 bundle exec rspec
 ```
 
-Generate OpenAPI documentation and run tests:
+Generate the OpenAPI document and run tests:
 
 ```bash
 bundle exec rake rswag:specs:swaggerize
 bundle exec rspec
 ```
 
-## CI
+## Continuous integration
 
 GitHub Actions runs on pushes and pull requests. The workflow:
 
@@ -198,13 +199,12 @@ GitHub Actions runs on pushes and pull requests. The workflow:
 - generates the OpenAPI document
 - runs the RSpec suite
 
-## Project structure
-
-Key backend components:
+## Backend structure
 
 ```text
 app/controllers/api/v1/
 app/jobs/
+app/models/
 app/services/books/
 app/services/json_placeholder/
 app/serializers/
@@ -214,6 +214,10 @@ spec/models/
 swagger/v1/
 ```
 
-## Notes
+## Design notes
 
-This repository started as a small Rails API exercise and was later hardened to better demonstrate production-oriented backend practices: smaller controllers, transactional service objects, pagination, background processing, external integrations, structured errors, automated tests, and API documentation.
+The API keeps controllers focused on HTTP concerns while service objects handle application logic. Related writes are wrapped in transactions, responses are serialized consistently, external HTTP communication is isolated behind a client, and asynchronous work is delegated through ActiveJob.
+
+## Project evolution
+
+This repository began as a small Rails API exercise and was later hardened to better demonstrate backend engineering practices: smaller controllers, transactional service objects, pagination, background processing, external integrations, structured errors, automated tests, CI, and API documentation.
