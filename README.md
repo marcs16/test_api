@@ -1,24 +1,8 @@
 # Test API
 
-A Ruby on Rails REST API built to demonstrate production-oriented backend engineering practices through a small books/authors domain.
+Ruby on Rails API for managing books and authors.
 
-The project focuses less on UI and more on API design, transactional application logic, pagination, background processing, external integrations, automated testing, and OpenAPI documentation.
-
-## What this project demonstrates
-
-- Versioned REST API design
-- Service objects
-- Database transactions
-- Pagination and page-size limits
-- JSON serialization
-- Structured API errors
-- Background jobs with ActiveJob
-- Sidekiq integration
-- External HTTP integrations
-- Retry/discard behavior for asynchronous work
-- RSpec request, model, service, and job specs
-- OpenAPI documentation with Rswag
-- GitHub Actions CI
+The API includes versioned endpoints, pagination, background processing, JSON serialization, an external HTTP integration, automated tests, and OpenAPI documentation.
 
 ## Tech stack
 
@@ -32,12 +16,19 @@ The project focuses less on UI and more on API design, transactional application
 - Kaminari
 - ActiveJob
 - Sidekiq
+- Redis
 - Rswag / OpenAPI
 - GitHub Actions
 
-## API design
+## Requirements
 
-All application endpoints are versioned under:
+- Ruby 3.1.7
+- SQLite
+- Redis
+
+## API endpoints
+
+All application endpoints are under:
 
 ```text
 /api/v1
@@ -64,7 +55,7 @@ Pagination:
 /api/v1/books?page[number]=1&page[size]=20
 ```
 
-The requested page size is capped at 100.
+The page size is capped at 100 records.
 
 ## Create a book and author
 
@@ -73,7 +64,7 @@ POST /api/v1/books
 Content-Type: application/json
 ```
 
-Example:
+Example request:
 
 ```json
 {
@@ -89,9 +80,9 @@ Example:
 }
 ```
 
-Book and author creation is handled outside the controller and wrapped in a database transaction so related writes remain consistent.
+Author and book creation run inside a database transaction.
 
-After creation, background processing is enqueued for the external integration.
+After the records are created, `CreatePostApiJob` is enqueued.
 
 ## Delete a book
 
@@ -99,83 +90,84 @@ After creation, background processing is enqueued for the external integration.
 DELETE /api/v1/books/:id
 ```
 
-## Authentication demo
+## Authentication endpoint
 
 ```http
 POST /api/v1/authenticate
 ```
 
-This is intentionally a lightweight demonstration endpoint. It validates the request and returns a demo token when the required credentials are present.
+When email and password are provided, the endpoint returns a static token:
 
-It demonstrates API validation and structured error handling rather than production authentication.
-
-## Architecture
-
-Controllers remain focused on HTTP responsibilities while application logic is moved into dedicated components.
-
-Key areas:
-
-```text
-app/controllers/api/v1/
-app/models/
-app/services/books/
-app/services/json_placeholder/
-app/jobs/
-app/serializers/
+```json
+{
+  "token": "123"
+}
 ```
 
-### Transactional service
+This endpoint does not implement production authentication.
 
-Book creation is delegated to:
+## Background jobs
+
+The application uses Sidekiq as the ActiveJob queue adapter.
+
+Start Redis before running jobs.
+
+Default Redis URL:
 
 ```text
-app/services/books/create.rb
+redis://localhost:6379/0
 ```
 
-The service coordinates related database changes inside a transaction rather than embedding the flow directly in the controller.
+You can override it with:
 
-### External integration
+```env
+REDIS_URL=redis://localhost:6379/0
+```
 
-External HTTP communication is isolated behind:
+Start Sidekiq:
+
+```bash
+bundle exec sidekiq
+```
+
+Creating a book enqueues `CreatePostApiJob`, which calls the JSONPlaceholder integration.
+
+The job retries `JsonPlaceholder::PostClient::Error` up to 3 times and discards the job if the book no longer exists.
+
+## External integration
+
+The external client is located at:
 
 ```text
 app/services/json_placeholder/post_client.rb
 ```
 
-This prevents provider-specific request logic from leaking into controllers or jobs.
-
-### Background processing
-
-Creating a book enqueues:
+It sends a POST request to:
 
 ```text
-CreatePostApiJob
+https://jsonplaceholder.typicode.com/posts
 ```
-
-The job:
-
-- loads the related book
-- delegates the HTTP call to the external client
-- retries integration failures
-- discards work when the underlying record no longer exists
-
-This keeps external work outside the synchronous request path.
 
 ## Serialization
 
-Book responses use **ActiveModelSerializers**, keeping response formatting separate from controller logic.
+Book responses are serialized with ActiveModelSerializers.
+
+The serializer includes:
+
+- id
+- title
+- published_at
+- author information
 
 ## OpenAPI / Swagger
 
-Interactive API documentation:
+Interactive API documentation is available at:
 
 ```text
 http://localhost:3000/api-docs
 ```
 
-The OpenAPI document is generated from Rswag request specs.
-
-Generate it manually:
+Generate the OpenAPI document with:
 
 ```bash
 bundle exec rake rswag:specs:swaggerize
@@ -208,7 +200,7 @@ Load demo data:
 bundle exec rails db:seed
 ```
 
-Or:
+Or run both:
 
 ```bash
 bundle exec rails db:setup
@@ -216,44 +208,42 @@ bundle exec rails db:setup
 
 ## Demo data
 
-The seed is idempotent and creates:
+The seed creates:
 
 - 2 authors
 - 3 books
 
-Verify the result:
-
-```bash
-bundle exec rails runner 'puts "Authors: #{Author.count}, Books: #{Book.count}"'
-```
+The seed can be run multiple times without duplicating those records.
 
 ## Run the API
 
-```bash
-bundle exec rails server
-```
-
-Example:
+Start Redis:
 
 ```bash
-curl http://localhost:3000/api/v1/books
+redis-server
 ```
 
-## Background jobs
-
-The application uses ActiveJob and includes Sidekiq support.
-
-For local Sidekiq execution, start Redis and run:
+Start Sidekiq:
 
 ```bash
 bundle exec sidekiq
 ```
 
-Execution behavior depends on the queue adapter configured for the environment.
+Start Rails:
+
+```bash
+bundle exec rails server
+```
+
+Example request:
+
+```bash
+curl http://localhost:3000/api/v1/books
+```
 
 ## Tests
 
-Run the full suite:
+Run the full test suite:
 
 ```bash
 bundle exec rspec
@@ -265,12 +255,7 @@ Generate the OpenAPI specification:
 bundle exec rake rswag:specs:swaggerize
 ```
 
-The test suite includes coverage for:
-
-- models
-- API requests
-- service objects
-- background jobs
+The test environment uses the ActiveJob test adapter, so Redis and Sidekiq are not required to run the RSpec suite.
 
 ## Continuous integration
 
@@ -304,7 +289,3 @@ spec/
 swagger/
   v1/
 ```
-
-## Project evolution
-
-This repository began as a small Rails API exercise and was later expanded to demonstrate stronger backend engineering practices: smaller controllers, transactions, service objects, pagination, background work, external integrations, structured responses, automated testing, CI, and API documentation.
