@@ -4,6 +4,23 @@ Ruby on Rails API for managing books and authors.
 
 The API includes versioned endpoints, pagination, background processing, JSON serialization, an external HTTP integration, automated tests, and OpenAPI documentation.
 
+
+## Try the API
+
+After [setup](#setup), load the [demo data](#demo-data), start Rails and visit **http://localhost:3000/api-docs** for interactive Swagger documentation.
+
+Alternatively, list the seeded books:
+
+```bash
+curl 'http://localhost:3000/api/v1/books'
+```
+
+The seeded collection includes **Domain-Driven Rails**, **Practical API Design**, and **Refactoring Patterns**. The endpoint supports pagination; see [List books](#list-books).
+
+### Design decision
+
+Book and author creation are wrapped in a transaction so both records succeed or fail together. An Active Job is then enqueued for the external JSONPlaceholder integration; running that workflow locally requires Redis and Sidekiq. The authentication endpoint returns a static demonstration token and is not production authentication.
+
 ## Tech stack
 
 - Ruby 3.1.7
